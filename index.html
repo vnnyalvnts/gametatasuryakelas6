@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misi Penjelajah Galaksi: Tata Surya Interaktif</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Space Grotesk & Fredoka -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Space Grotesk', 'sans-serif'],
+                        display: ['Fredoka', 'sans-serif'],
+                    },
+                    colors: {
+                        space: {
+                            deep: '#070714',
+                            nebula: '#120d2d',
+                            orbit: '#241a49',
+                            glow: '#7b2cbf',
+                            cyan: '#06b6d4',
+                            amber: '#f59e0b',
+                            emerald: '#10b981',
+                            rose: '#f43f5e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: radial-gradient(circle at 50% 50%, #15103a 0%, #060512 100%);
+            overflow-x: hidden;
+        }
+        .stars {
+            background-image: 
+                radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 40px),
+                radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 30px),
+                radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 40px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+            animation: starScroll 100s linear infinite;
+        }
+        @keyframes starScroll {
+            from { background-position: 0 0, 40px 60px, 130px 270px; }
+            to { background-position: 550px 1100px, 390px 760px, 630px 1270px; }
+        }
+        .glass {
+            background: rgba(18, 14, 45, 0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glow-cyan {
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
+        }
+        .glow-purple {
+            box-shadow: 0 0 25px rgba(123, 44, 191, 0.35);
+        }
+        /* Custom scrollbar for explanations */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(6, 182, 212, 0.3);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(6, 182, 212, 0.5);
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col justify-between text-slate-100 relative antialiased selection:bg-cyan-500 selection:text-space-deep">
+
+    <!-- Starry Backdrop -->
+    <div class="stars absolute inset-0 pointer-events-none z-0"></div>
+
+    <!-- Background Space Objects (SVGs) -->
+    <div class="absolute top-10 left-10 w-32 h-32 opacity-15 pointer-events-none z-0 animate-pulse">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="50" r="30" fill="url(#solargrad)" />
+            <path d="M15 50 C 15 20, 85 20, 85 50 C 85 80, 15 80, 15 50" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="4 4" />
+            <defs>
+                <radialGradient id="solargrad">
+                    <stop offset="0%" stop-color="#fbbf24"/>
+                    <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.3"/>
+                </radialGradient>
+            </defs>
+        </svg>
+    </div>
+    <div class="absolute bottom-10 right-10 w-40 h-40 opacity-10 pointer-events-none z-0 animate-bounce" style="animation-duration: 8s;">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="50" cy="50" rx="35" ry="12" stroke="#a78bfa" stroke-width="2" transform="rotate(-15 50 50)"/>
+            <circle cx="50" cy="50" r="18" fill="#8b5cf6" />
+        </svg>
+    </div>
+
+    <!-- HEADER NAVIGATION / HUD -->
+    <header class="w-full max-w-5xl mx-auto px-4 pt-6 z-10 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-gradient-to-tr from-cyan-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg shadow-purple-500/20">
+                <i class="fa-solid fa-rocket-launch text-white text-2xl animate-pulse"></i>
+                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+            </div>
+            <div>
+                <h1 class="font-display text-xl sm:text-2xl font-bold tracking-wide bg-gradient-to-r from-cyan-400 to-purple-400 bg-clip-text text-transparent">GALAXY ACADEMY</h1>
+                <p class="text-[10px] text-cyan-400 font-bold tracking-widest uppercase">Misi Orbit Tata Surya</p>
+            </div>
+        </div>
+        
+        <!-- Live HUD Status -->
+        <div id="game-hud" class="hidden flex items-center gap-4 bg-space-nebula/60 border border-cyan-500/30 px-4 py-2 rounded-full backdrop-blur-md">
+            <div class="flex items-center gap-2">
+                <span class="text-amber-400"><i class="fa-solid fa-star animate-spin" style="animation-duration: 8s;"></i></span>
+                <span id="score-val" class="font-bold text-amber-400 font-sans text-sm sm:text-base">Skor: 0</span>
+            </div>
+            <div class="h-4 w-px bg-slate-700"></div>
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-shield-halved text-cyan-400 text-xs sm:text-sm"></i>
+                <span id="question-indicator" class="text-xs font-bold text-cyan-300 uppercase">Soal 1/10</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN GAME CONTAINER -->
+    <main class="w-full max-w-4xl mx-auto px-4 py-6 z-10 flex-grow flex flex-col justify-center">
+        
+        <!-- ================= LOBBY SCREEN ================= -->
+        <section id="screen-lobby" class="w-full glass rounded-3xl p-6 sm:p-10 shadow-2xl space-y-8 animate-fade-in text-center relative overflow-hidden">
+            <div class="absolute -top-10 -right-10 w-40 h-40 bg-cyan-500/10 rounded-full blur-2xl"></div>
+            
+            <div class="space-y-4">
+                <span class="px-4 py-1 rounded-full bg-cyan-950/80 border border-cyan-500/30 text-cyan-300 text-xs font-bold uppercase tracking-widest inline-block">
+                    Modul Evaluasi Sains - Kelas 6 SD
+                </span>
+                <h2 class="font-display text-4xl sm:text-6xl font-black text-white leading-tight">
+                    Ekspedisi Agung<br>
+                    <span class="bg-gradient-to-r from-yellow-300 via-amber-400 to-cyan-400 bg-clip-text text-transparent">Sistem Tata Surya</span>
+                </h2>
+                <p class="text-slate-300 max-w-xl mx-auto text-sm sm:text-base leading-relaxed">
+                    Selamat datang di simulator jembatan komando! Pilih kru astronot terbaikmu, selesaikan 10 transmisi anomali tata surya, dan klaim lencana laksamana bintangmu.
+                </p>
+            </div>
+
+            <!-- Avatar Selection Group -->
+            <div class="space-y-4 max-w-2xl mx-auto">
+                <h3 class="text-xs uppercase tracking-widest text-slate-400 font-bold">Pilih Identitas Penerbang Kosmik:</h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <button onclick="selectAvatar('leo')" id="avatar-leo" class="avatar-card p-4 rounded-2xl border-2 border-white/5 bg-space-nebula/40 hover:border-cyan-400 hover:bg-space-nebula/80 transition-all duration-300 group text-center flex flex-col items-center">
+                        <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition duration-300">👨‍🚀</div>
+                        <p class="font-bold text-white text-sm">Kapten Leo</p>
+                        <span class="text-[10px] text-cyan-400 font-medium">Spesialis Navigasi</span>
+                    </button>
+                    
+                    <button onclick="selectAvatar('zara')" id="avatar-zara" class="avatar-card p-4 rounded-2xl border-2 border-white/5 bg-space-nebula/40 hover:border-cyan-400 hover:bg-space-nebula/80 transition-all duration-300 group text-center flex flex-col items-center">
+                        <div class="w-16 h-16 rounded-2xl bg-purple-500/10 flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition duration-300">👩‍🚀</div>
+                        <p class="font-bold text-white text-sm">Doktor Zara</p>
+                        <span class="text-[10px] text-purple-400 font-medium">Ahli Geologi Planet</span>
+                    </button>
+
+                    <button onclick="selectAvatar('orion')" id="avatar-orion" class="avatar-card p-4 rounded-2xl border-2 border-white/5 bg-space-nebula/40 hover:border-cyan-400 hover:bg-space-nebula/80 transition-all duration-300 group text-center flex flex-col items-center">
+                        <div class="w-16 h-16 rounded-2xl bg-amber-500/10 flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition duration-300">👽</div>
+                        <p class="font-bold text-white text-sm">Orion</p>
+                        <span class="text-[10px] text-amber-400 font-medium">Pemandu Antargalaksi</span>
+                    </button>
+
+                    <button onclick="selectAvatar('k1')" id="avatar-k1" class="avatar-card p-4 rounded-2xl border-2 border-white/5 bg-space-nebula/40 hover:border-cyan-400 hover:bg-space-nebula/80 transition-all duration-300 group text-center flex flex-col items-center">
+                        <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 flex items-center justify-center text-3xl mb-3 group-hover:scale-110 transition duration-300">🤖</div>
+                        <p class="font-bold text-white text-sm">K-800</p>
+                        <span class="text-[10px] text-emerald-400 font-medium">Asisten Artifisial</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Start Action Button -->
+            <div class="pt-2">
+                <button onclick="launchMission()" class="px-8 py-4 bg-gradient-to-r from-cyan-500 to-purple-600 rounded-2xl font-display font-bold text-lg text-white shadow-lg shadow-cyan-500/20 hover:shadow-cyan-400/40 hover:-translate-y-1 transform transition duration-300 focus:outline-none focus:ring-2 focus:ring-cyan-400">
+                    <i class="fa-solid fa-bolt mr-2"></i> Luncurkan Misi Sekarang
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= IN-GAME PLAYBOARD ================= -->
+        <section id="screen-gameplay" class="hidden w-full space-y-6 animate-fade-in">
+            <!-- HUD Progress Line -->
+            <div class="w-full bg-space-nebula/50 border border-white/5 p-3 rounded-2xl flex flex-col sm:flex-row gap-3 items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div id="hud-avatar" class="w-10 h-10 rounded-xl bg-cyan-500/20 flex items-center justify-center text-2xl">👨‍🚀</div>
+                    <div>
+                        <div id="hud-avatar-name" class="font-bold text-sm text-white">Kapten Leo</div>
+                        <div class="text-[10px] text-slate-400">Komandan Misi Aktif</div>
+                    </div>
+                </div>
+                <div class="w-full sm:w-1/2 flex items-center gap-3">
+                    <span class="text-xs text-slate-400 font-bold whitespace-nowrap" id="bar-percentage">0% Selesai</span>
+                    <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden border border-white/5">
+                        <div id="mission-progress-bar" class="h-full bg-gradient-to-r from-cyan-500 to-purple-500 transition-all duration-500 ease-out" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Master Question Card -->
+            <div class="glass rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+                <!-- Hint Trigger -->
+                <button onclick="revealHint()" class="absolute top-4 right-4 text-xs font-semibold px-3 py-1.5 rounded-full bg-space-nebula border border-amber-500/30 text-amber-300 hover:bg-amber-500/10 transition flex items-center gap-1.5">
+                    <i class="fa-regular fa-lightbulb"></i> Petunjuk
+                </button>
+
+                <!-- Hint Panel (Initially Hidden) -->
+                <div id="hud-hint-box" class="hidden mt-3 mb-5 p-4 bg-amber-950/20 border border-amber-500/30 rounded-2xl text-xs text-amber-200 flex items-start gap-2.5 animate-pulse">
+                    <i class="fa-solid fa-circle-exclamation text-amber-400 mt-0.5"></i>
+                    <div>
+                        <span class="font-bold">Analisis Biosfer:</span> <span id="hint-text">Menyimpan petunjuk taktis...</span>
+                    </div>
+                </div>
+
+                <!-- Dynamic Question Body -->
+                <div class="space-y-6 pt-4">
+                    <div class="space-y-2">
+                        <div id="question-type-badge" class="px-3 py-1 text-[10px] font-black uppercase tracking-wider rounded-md inline-block bg-cyan-950 text-cyan-300 border border-cyan-500/20">
+                            Pilihan Ganda
+                        </div>
+                        <h3 id="question-title" class="text-lg sm:text-2xl font-bold text-white leading-relaxed">
+                            Memuat pertanyaan kosmik...
+                        </h3>
+                    </div>
+
+                    <!-- Dynamic Input Nodes (Rendered dynamically by JS) -->
+                    <div id="input-node-wrapper" class="space-y-3 py-2">
+                        <!-- Content loaded dynamically based on type -->
+                    </div>
+
+                    <!-- Actions Panel -->
+                    <div id="game-actions" class="flex justify-end pt-4 border-t border-white/5">
+                        <button id="btn-submit-answer" class="px-6 py-3 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-space-deep font-bold rounded-xl flex items-center gap-2 shadow-md shadow-cyan-500/10 transition active:scale-95">
+                            <span>Kirim Transmisi</span>
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= FEEDBACK MODAL (INTEGRATED) ================= -->
+        <section id="screen-feedback" class="hidden w-full glass rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-scale-up border-2 relative overflow-hidden">
+            <div id="feedback-highlight-strip" class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r"></div>
+            
+            <div class="flex flex-col items-center text-center space-y-4">
+                <!-- Response Icon -->
+                <div id="feedback-icon" class="w-20 h-20 rounded-full flex items-center justify-center text-4xl shadow-lg border-2">
+                    🛸
+                </div>
+                
+                <div class="space-y-1">
+                    <h3 id="feedback-headline" class="font-display text-2xl sm:text-3xl font-black">
+                        Hasil Transmisi
+                    </h3>
+                    <p id="feedback-subhead" class="text-xs uppercase tracking-widest font-bold text-slate-400">
+                        Status Validasi
+                    </p>
+                </div>
+
+                <!-- Comprehensive Science Lesson -->
+                <div class="w-full bg-space-nebula/40 border border-white/5 p-5 rounded-2xl text-left space-y-3 max-h-60 overflow-y-auto">
+                    <h4 class="text-xs font-bold text-cyan-400 uppercase tracking-widest flex items-center gap-2">
+                        <i class="fa-solid fa-atom animate-spin" style="animation-duration: 4s;"></i> Logika &amp; Analisis Sains Astronomi
+                    </h4>
+                    <p id="feedback-rationale" class="text-sm sm:text-base text-slate-300 leading-relaxed">
+                        Memuat data penjelasan orbital...
+                    </p>
+                </div>
+
+                <!-- Continue Button -->
+                <button onclick="advanceMission()" class="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 rounded-xl text-white font-bold tracking-wide shadow-md hover:shadow-lg transition">
+                    <span>Lanjutkan Perjalanan</span> <i class="fa-solid fa-angles-right ml-1"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= MISSION OVER SCREEN ================= -->
+        <section id="screen-gameover" class="hidden w-full glass rounded-3xl p-6 sm:p-10 shadow-2xl text-center space-y-8 animate-fade-in relative overflow-hidden">
+            <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-purple-500/10 rounded-full blur-2xl"></div>
+
+            <div class="space-y-3">
+                <span class="px-4 py-1 rounded-full bg-purple-950/80 border border-purple-500/30 text-purple-300 text-xs font-bold uppercase tracking-widest inline-block">
+                    Misi Selesai Teranalisis
+                </span>
+                <h2 class="font-display text-3xl sm:text-5xl font-black text-white leading-tight">
+                    Laporan Akhir<br>Ekspedisi Tata Surya
+                </h2>
+                <p class="text-slate-400 text-sm max-w-md mx-auto">
+                    Seluruh transmisi anomali kosmis berhasil ditangani. Selamat atas pencapaian akademis luar angkasamu!
+                </p>
+            </div>
+
+            <!-- Scoreboard Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto">
+                <div class="p-5 rounded-2xl bg-space-nebula/60 border border-white/5 flex flex-col justify-center items-center">
+                    <span class="text-xs text-slate-400 uppercase font-bold tracking-wider">Total Akurasi Jawaban</span>
+                    <span id="final-correct-fraction" class="font-display text-3xl sm:text-4xl font-black text-cyan-400 mt-2">10/10</span>
+                    <span class="text-[10px] text-slate-500 mt-1">Transmisi Sukses</span>
+                </div>
+                
+                <div class="p-5 rounded-2xl bg-space-nebula/60 border border-white/5 flex flex-col justify-center items-center">
+                    <span class="text-xs text-slate-400 uppercase font-bold tracking-wider">Skor Bintang Diperoleh</span>
+                    <span id="final-score" class="font-display text-3xl sm:text-4xl font-black text-amber-400 mt-2">1000 Pts</span>
+                    <span class="text-[10px] text-slate-500 mt-1">Sistem Evaluasi Kosmo</span>
+                </div>
+            </div>
+
+            <!-- Rank & Performance Card -->
+            <div class="max-w-xl mx-auto p-6 rounded-2xl bg-space-nebula/40 border border-cyan-500/20 text-center space-y-3">
+                <div id="final-badge-icon" class="text-5xl animate-bounce" style="animation-duration: 3s;">🏅</div>
+                <h4 id="final-badge-title" class="font-display text-xl font-bold text-cyan-400">Pangkat Militer Kosmis</h4>
+                <p id="final-narrative" class="text-sm text-slate-300 leading-relaxed">
+                    Sedang menghitung performa navigasimu...
+                </p>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="pt-4 flex flex-col sm:flex-row justify-center gap-4 max-w-md mx-auto">
+                <button onclick="restartMission()" class="px-6 py-3 bg-gradient-to-r from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 text-space-deep font-bold rounded-xl transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-arrows-rotate animate-spin" style="animation-duration: 10s;"></i> Ulangi Simulator
+                </button>
+                <button onclick="window.print()" class="px-6 py-3 bg-white/5 hover:bg-white/10 text-white font-bold rounded-xl border border-white/10 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-file-invoice"></i> Cetak Hasil Misi
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="w-full text-center py-6 text-[11px] text-slate-500 z-10 border-t border-white/5 bg-space-deep/40 backdrop-blur-md">
+        <p>© 2026 Galaxy Academy Indonesia • Standar Kompetensi Sains Kelas 6 Sekolah Dasar • Dirancang secara Interaktif</p>
+    </footer>
+
+    <!-- GAME CODE ENGINE -->
+    <script>
+        // 10 RICH INTEGRATED QUESTIONS WITH MULTIPLE QUESTION TYPES
+        const database = [
+            {
+                type: "pilihan_ganda",
+                badge: "Pilihan Ganda",
+                question: "Benda langit berukuran sangat masif yang bertindak sebagai pusat sistem tata surya kita serta memancarkan energinya sendiri secara konstan adalah...",
+                hint: "Merupakan sebuah bintang sejati karena melakukan reaksi fusi nuklir hidrogen di bagian intinya.",
+                options: [
+                    { text: "Bulan", isCorrect: false, rationale: "Bulan bukan pusat tata surya melainkan satelit alami Bumi yang tidak memancarkan cahaya sendiri." },
+                    { text: "Bumi", isCorrect: false, rationale: "Bumi adalah planet terestrial yang mengorbit mengitari pusat tata surya dan tidak memiliki kapasitas fisi bintang." },
+                    { text: "Matahari", isCorrect: true, rationale: "Matahari adalah satu-satunya bintang di tata surya kita. Gravitasinya yang luar biasa besar (99.8% massa total tata surya) mengikat seluruh planet dalam jalur orbitnya secara teratur." },
+                    { text: "Sirius", isCorrect: false, rationale: "Sirius adalah bintang paling terang di langit malam, namun ia berada di luar sistem tata surya kita." }
+                ]
+            },
+            {
+                type: "benar_salah",
+                badge: "Benar / Salah",
+                question: "Meskipun planet Merkurius memiliki posisi fisik paling dekat dengan Matahari, planet terpanas dalam sistem tata surya kita sebenarnya adalah planet Venus.",
+                hint: "Atmosfer planet kedua ini luar biasa tebal dan didominasi oleh gas Karbon Dioksida.",
+                options: [
+                    { text: "Benar", isCorrect: true, rationale: "Benar! Venus mengalami efek rumah kaca ekstrem. Gas CO2 tebal di atmosfernya menangkap panas inframerah dari Matahari dan mengurungnya di permukaan, menyebabkan suhunya melonjak hingga 465°C, jauh lebih panas dari Merkurius yang tidak memiliki atmosfer tebal untuk menahan panas." },
+                    { text: "Salah", isCorrect: false, rationale: "Pernyataan ini terbukti tepat secara sains. Tebalnya atmosfer asam Venus mengunci panas secara berkelanjutan di permukaannya." }
+                ]
+            },
+            {
+                type: "isian",
+                badge: "Isilah Bagian Kosong",
+                question: "Planet yang sering dijuluki sebagai 'Planet Merah' karena warna karat besi yang menutup permukaan gersangnya serta merupakan habitat dari gunung berapi terbesar Olympus Mons adalah...",
+                hint: "Merupakan planet keempat dari Matahari dan target utama eksplorasi robot penjelajah Rover.",
+                correctAnswers: ["mars", "planet mars"],
+                rationale: "Mars memiliki tanah dan batuan yang kaya akan besi oksida (karat besi). Partikel halus ini beterbangan ke atmosfernya, membuat langit dan permukaannya terlihat berwarna kemerahan dari teleskop kita di Bumi."
+            },
+            {
+                type: "pilihan_ganda",
+                badge: "Pilihan Ganda",
+                question: "Planet raksasa gas terbesar di tata surya kita yang tersusun hampir seluruhnya atas hidrogen dan helium serta terkenal dengan anomali 'Bintik Merah Raksasa'-nya adalah...",
+                hint: "Ukuran volumenya sangat fantastis, mampu menampung lebih dari 1.300 planet seukuran Bumi di dalamnya.",
+                options: [
+                    { text: "Saturnus", isCorrect: false, rationale: "Saturnus adalah planet gas terbesar kedua yang terkenal dengan sistem cincin es spektakulernya." },
+                    { text: "Neptunus", isCorrect: false, rationale: "Neptunus adalah raksasa es terluar yang berwarna biru tua dan bukan merupakan planet terbesar." },
+                    { text: "Jupiter", isCorrect: true, rationale: "Jupiter adalah raksasa gas terbesar dengan diameter 11 kali Bumi. 'Bintik Merah Raksasa' yang dimilikinya sebenarnya merupakan badai siklon masif yang telah mengamuk selama ratusan tahun di atmosfer atasnya." },
+                    { text: "Uranus", isCorrect: false, rationale: "Uranus adalah planet es biru-hijau yang memiliki poros rotasi unik yang miring secara ekstrem." }
+                ]
+            },
+            {
+                type: "pengurutan",
+                badge: "Urutkan Letak Orbit",
+                question: "Urutkan planet-planet dalam (terestrial) berikut mulai dari yang letaknya **Paling Dekat dengan Matahari** hingga yang terjauh!",
+                hint: "Ingatlah singkatan klasik 'Me-Ve-Bu-Ma' untuk mempermudah identifikasi orbit dalam.",
+                items: ["Bumi", "Mars", "Merkurius", "Venus"],
+                correctOrder: ["Merkurius", "Venus", "Bumi", "Mars"],
+                rationale: "Sistem tata surya bagian dalam dibatasi oleh sabuk asteroid. Planet-planet di dalam batasan ini tersusun atas batuan padat, dengan urutan jarak dari Matahari: Merkurius (terdekat), Venus, Bumi, dan terakhir Mars."
+            },
+            {
+                type: "benar_salah",
+                badge: "Benar / Salah",
+                question: "Sabuk Asteroid (kumpulan jutaan batuan sisa pembentukan tata surya) terletak secara spasial di antara orbit planet Bumi dan Mars.",
+                hint: "Pikirkan batas pemisah alami antara kelompok Planet Dalam yang berbatu dan Planet Luar yang bergas.",
+                options: [
+                    { text: "Benar", isCorrect: false, rationale: "Pernyataan ini keliru. Jarak antara Bumi dan Mars bebas dari konsentrasi masif serpihan asteroid utama." },
+                    { text: "Salah", isCorrect: true, rationale: "Tepat sekali, pernyataan tersebut Salah! Sabuk Asteroid terletak di antara orbit Mars (Planet Dalam terakhir) dan Jupiter (Planet Luar pertama). Gravitasi kuat Jupiter mencegah materi batuan ini menyatu membentuk satu planet utuh." }
+                ]
+            },
+            {
+                type: "isian",
+                badge: "Isilah Bagian Kosong",
+                question: "Satu-satunya planet di tata surya kita yang memiliki air berlimpah dalam wujud cair di permukaannya, atmosfer kaya oksigen, dan medan magnetik kuat pelindung radiasi mematikan luar angkasa adalah...",
+                hint: "Ini adalah planet tempat tinggal kita sekarang, dilindungi selimut udara bernama atmosfer.",
+                correctAnswers: ["bumi", "planet bumi"],
+                rationale: "Bumi berada di zona layak huni (Habitable Zone), di mana jaraknya tidak terlalu dekat dan tidak terlalu jauh dari Matahari. Kondisi ini membuat suhunya ideal sehingga air stabil dalam bentuk cair untuk mendukung kehidupan biologis."
+            },
+            {
+                type: "pencocokan",
+                badge: "Hubungkan Pencocokan",
+                question: "Jodohkan planet-planet luar berikut dengan karakteristik fisik utama mereka secara tepat!",
+                hint: "Saturnus identik dengan cincin es spektakuler, Uranus berporos miring, dan Neptunus adalah terluar.",
+                pairs: [
+                    { key: "Saturnus", val: "Memiliki sistem cincin es raksasa super megah" },
+                    { key: "Uranus", val: "Berputar miring dengan kutub menghadap Matahari" },
+                    { key: "Neptunus", val: "Raksasa gas biru terluar dengan angin badai ekstrem" }
+                ],
+                rationale: "Saturnus memiliki cincin menawan dari partikel es dan batuan. Uranus memiliki kemiringan sumbu rotasi ekstrem hingga 98 derajat sehingga berputar 'menyamping'. Neptunus adalah planet terluar yang dingin dengan sistem cuaca badai gas berkecepatan supersonik."
+            },
+            {
+                type: "pilihan_ganda",
+                badge: "Pilihan Ganda",
+                question: "Benda langit berbahan es bercampur debu yang mengitari Matahari dengan lintasan sangat elips (lonjong), dan menghasilkan ekor gas bersinar yang selalu mengarah menjauhi Matahari adalah...",
+                hint: "Kerap disebut secara keliru sebagai 'bintang berekor' karena penampakan visual ekornya saat mendekati Matahari.",
+                options: [
+                    { text: "Asteroid", isCorrect: false, rationale: "Asteroid tersusun atas batuan dan logam keras tanpa bahan es mudah menguap yang melimpah." },
+                    { text: "Komet", isCorrect: true, rationale: "Komet adalah bola es kotor yang menguap saat mendekati Matahari. Radiasi angin matahari kemudian meniup uap air dan gas tersebut ke arah belakang, membentuk ekor gas cemerlang yang selalu menjauhi posisi Matahari." },
+                    { text: "Meteoroid", isCorrect: false, rationale: "Meteoroid adalah fragmen atau batuan kecil liar di ruang hampa yang tidak memiliki orbit ekor aktif." },
+                    { text: "Satelit", isCorrect: false, rationale: "Satelit bertugas mengorbit planet induknya dan tidak menghasilkan fenomena ekor gas termal." }
+                ]
+            },
+            {
+                type: "benar_salah",
+                badge: "Benar / Salah",
+                question: "Meteoroid yang berhasil menembus atmosfer tebal Bumi tanpa terbakar habis sepenuhnya, kemudian jatuh menghantam permukaan tanah disebut sebagai meteorit.",
+                hint: "Urutan istilah sainsnya adalah: Meteoroid (di ruang angkasa), Meteor (saat bergesekan menghasilkan kilatan cahaya), dan Meteorit (ketika mendarat).",
+                options: [
+                    { text: "Benar", isCorrect: true, rationale: "Benar! Ketika batuan antariksa (meteoroid) masuk atmosfer bumi, ia bergesekan dan menyala terang sebagai meteor (bintang jatuh). Jika ukurannya cukup besar sehingga tidak habis terbakar dan mendarat di permukaan Bumi, sisa bebatuan padat itu dinamakan meteorit." },
+                    { text: "Salah", isCorrect: false, rationale: "Pernyataan ini akurat secara terminologi sains astronomi. Kata 'meteorit' merujuk murni pada sisa objek yang berhasil mendarat." }
+                ]
+            }
+        ];
+
+        // ENGINE STATES
+        let currentIndex = 0;
+        let totalScore = 0;
+        let selectedAvatar = "leo";
+        let scoreLog = []; // tracks correctness of each question
+
+        const avatars = {
+            leo: { name: "Kapten Leo", icon: "👨‍🚀", color: "text-cyan-400" },
+            zara: { name: "Doktor Zara", icon: "👩‍🚀", color: "text-purple-400" },
+            orion: { name: "Orion", icon: "👽", color: "text-amber-400" },
+            k1: { name: "K-800", icon: "🤖", color: "text-emerald-400" }
+        };
+
+        // DOM REFERENCES
+        const screenLobby = document.getElementById('screen-lobby');
+        const screenGameplay = document.getElementById('screen-gameplay');
+        const screenFeedback = document.getElementById('screen-feedback');
+        const screenGameover = document.getElementById('screen-gameover');
+
+        const hudGame = document.getElementById('game-hud');
+        const scoreVal = document.getElementById('score-val');
+        const questionIndicator = document.getElementById('question-indicator');
+
+        const barPercentage = document.getElementById('bar-percentage');
+        const missionProgressBar = document.getElementById('mission-progress-bar');
+
+        const hudAvatar = document.getElementById('hud-avatar');
+        const hudAvatarName = document.getElementById('hud-avatar-name');
+
+        const hudHintBox = document.getElementById('hud-hint-box');
+        const hintText = document.getElementById('hint-text');
+
+        const questionTypeBadge = document.getElementById('question-type-badge');
+        const questionTitle = document.getElementById('question-title');
+        const inputNodeWrapper = document.getElementById('input-node-wrapper');
+        const btnSubmitAnswer = document.getElementById('btn-submit-answer');
+
+        // SETUP PROFILE & START
+        function selectAvatar(avatarId) {
+            selectedAvatar = avatarId;
+            document.querySelectorAll('.avatar-card').forEach(card => {
+                card.classList.remove('border-cyan-400', 'glow-cyan', 'bg-space-nebula/90');
+                card.classList.add('border-white/5', 'bg-space-nebula/40');
+            });
+            const chosen = document.getElementById(`avatar-${avatarId}`);
+            chosen.classList.remove('border-white/5', 'bg-space-nebula/40');
+            chosen.classList.add('border-cyan-400', 'glow-cyan', 'bg-space-nebula/90');
+        }
+
+        function launchMission() {
+            // Apply selected Avatar profile to UI
+            const profile = avatars[selectedAvatar];
+            hudAvatar.textContent = profile.icon;
+            hudAvatarName.textContent = profile.name;
+            hudAvatarName.className = `font-bold text-sm ${profile.color}`;
+
+            // Initialize gameplay values
+            currentIndex = 0;
+            totalScore = 0;
+            scoreLog = [];
+            scoreVal.textContent = `Skor: 0`;
+
+            // Transition screens
+            screenLobby.classList.add('hidden');
+            hudGame.classList.remove('hidden');
+            screenGameplay.classList.remove('hidden');
+
+            loadQuestion();
+        }
+
+        // LOAD CURRENT QUESTION DATA
+        function loadQuestion() {
+            const data = database[currentIndex];
+            
+            // UI state resets
+            hudHintBox.classList.add('hidden');
+            hintText.textContent = data.hint;
+
+            // Progress computations
+            const progressRatio = (currentIndex / database.length) * 100;
+            missionProgressBar.style.width = `${progressRatio}%`;
+            barPercentage.textContent = `${Math.round(progressRatio)}% Selesai`;
+            questionIndicator.textContent = `Soal ${currentIndex + 1}/${database.length}`;
+
+            // Question Base Specs
+            questionTypeBadge.textContent = data.badge;
+            questionTitle.textContent = data.question;
+            inputNodeWrapper.innerHTML = '';
+
+            // Render components based on type
+            if (data.type === 'pilihan_ganda' || data.type === 'benar_salah') {
+                btnSubmitAnswer.classList.add('hidden'); // direct click triggers action
+
+                const grid = document.createElement('div');
+                grid.className = "grid grid-cols-1 gap-3 sm:grid-cols-2";
+
+                data.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "p-4 rounded-xl border border-white/10 bg-space-nebula/50 hover:bg-space-orbit/80 hover:border-cyan-400 transition-all text-left flex items-start gap-3 group text-sm sm:text-base outline-none focus:ring-2 focus:ring-cyan-500";
+                    
+                    const marker = document.createElement('span');
+                    marker.className = "w-6 h-6 rounded-md bg-white/10 group-hover:bg-cyan-500 group-hover:text-space-deep flex items-center justify-center font-bold text-xs text-cyan-400 transition";
+                    marker.textContent = String.fromCharCode(65 + idx);
+
+                    const txt = document.createElement('span');
+                    txt.className = "text-slate-200 group-hover:text-white transition-colors flex-1";
+                    txt.textContent = opt.text;
+
+                    btn.appendChild(marker);
+                    btn.appendChild(txt);
+                    btn.onclick = () => validateSelection(opt.isCorrect, opt.rationale);
+
+                    grid.appendChild(btn);
+                });
+                inputNodeWrapper.appendChild(grid);
+
+            } else if (data.type === 'isian') {
+                btnSubmitAnswer.classList.remove('hidden');
+
+                const wrapper = document.createElement('div');
+                wrapper.className = "max-w-md mx-auto py-2";
+
+                const field = document.createElement('input');
+                field.type = 'text';
+                field.id = 'field-fill';
+                field.placeholder = "Ketik jawabanmu di sini...";
+                field.className = "w-full p-4 rounded-xl bg-space-deep/80 border border-white/10 text-white font-bold text-center text-lg placeholder-slate-600 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition";
+                
+                // keyup support
+                field.onkeyup = (e) => {
+                    if (e.key === 'Enter') submitIsian();
+                };
+
+                wrapper.appendChild(field);
+                inputNodeWrapper.appendChild(wrapper);
+                field.focus();
+
+                btnSubmitAnswer.onclick = submitIsian;
+
+            } else if (data.type === 'pengurutan') {
+                btnSubmitAnswer.classList.remove('hidden');
+
+                const container = document.createElement('div');
+                container.className = "max-w-xl mx-auto space-y-3";
+
+                const tip = document.createElement('p');
+                tip.className = "text-center text-xs text-cyan-400 tracking-wider font-semibold uppercase mb-2";
+                tip.textContent = "Gunakan tombol panah untuk mengatur urutan terdekat ke Matahari:";
+                container.appendChild(tip);
+
+                // Mutable working array
+                let activeOrder = [...data.items];
+
+                const renderCards = () => {
+                    container.innerHTML = '';
+                    container.appendChild(tip);
+
+                    activeOrder.forEach((item, idx) => {
+                        const card = document.createElement('div');
+                        card.className = "p-3 rounded-xl bg-space-nebula/60 border border-white/10 flex items-center justify-between text-sm transition hover:border-cyan-500/40";
+
+                        const label = document.createElement('div');
+                        label.className = "flex items-center gap-2.5";
+
+                        const badge = document.createElement('span');
+                        badge.className = "w-6 h-6 rounded bg-cyan-950/80 text-cyan-300 font-bold text-xs flex items-center justify-center border border-cyan-500/20";
+                        badge.textContent = idx + 1;
+
+                        const name = document.createElement('span');
+                        name.className = "font-bold text-slate-100";
+                        name.textContent = item;
+
+                        label.appendChild(badge);
+                        label.appendChild(name);
+                        card.appendChild(label);
+
+                        // Arrow Controls
+                        const controlGroup = document.createElement('div');
+                        controlGroup.className = "flex gap-2";
+
+                        if (idx > 0) {
+                            const up = document.createElement('button');
+                            up.className = "p-1.5 text-cyan-400 hover:text-white transition hover:scale-110";
+                            up.innerHTML = '<i class="fa-solid fa-arrow-up"></i>';
+                            up.onclick = () => {
+                                swapPositions(activeOrder, idx, idx - 1);
+                                renderCards();
+                            };
+                            controlGroup.appendChild(up);
+                        }
+                        if (idx < activeOrder.length - 1) {
+                            const down = document.createElement('button');
+                            down.className = "p-1.5 text-purple-400 hover:text-white transition hover:scale-110";
+                            down.innerHTML = '<i class="fa-solid fa-arrow-down"></i>';
+                            down.onclick = () => {
+                                swapPositions(activeOrder, idx, idx + 1);
+                                renderCards();
+                            };
+                            controlGroup.appendChild(down);
+                        }
+
+                        card.appendChild(controlGroup);
+                        container.appendChild(card);
+                    });
+                };
+
+                renderCards();
+                inputNodeWrapper.appendChild(container);
+
+                btnSubmitAnswer.onclick = () => {
+                    const isCorrect = JSON.stringify(activeOrder) === JSON.stringify(data.correctOrder);
+                    validateSelection(isCorrect, data.rationale);
+                };
+
+            } else if (data.type === 'pencocokan') {
+                btnSubmitAnswer.classList.remove('hidden');
+
+                const container = document.createElement('div');
+                container.className = "space-y-4 max-w-2xl mx-auto";
+
+                const desc = document.createElement('p');
+                desc.className = "text-xs text-purple-400 tracking-wider font-semibold uppercase text-center mb-2";
+                desc.textContent = "Ketuk item di baris kiri, lalu ketuk definisinya di kanan:";
+                container.appendChild(desc);
+
+                const grid = document.createElement('div');
+                grid.className = "grid grid-cols-2 gap-4";
+
+                const leftCol = document.createElement('div');
+                leftCol.className = "space-y-2";
+                const rightCol = document.createElement('div');
+                rightCol.className = "space-y-2";
+
+                let selectedKey = null;
+                let selectedVal = null;
+                const matchesMap = {}; // store user connections e.g., "Saturnus" -> "Cincin"
+
+                const keyElements = {};
+                const valElements = {};
+
+                const evaluateSelections = () => {
+                    if (selectedKey && selectedVal) {
+                        matchesMap[selectedKey] = selectedVal;
+
+                        // Transform elements to show matched state
+                        const lEl = keyElements[selectedKey];
+                        const rEl = valElements[selectedVal];
+
+                        lEl.className = "w-full p-3 rounded-xl bg-cyan-950/40 border border-cyan-500/40 text-cyan-300 flex items-center justify-between text-xs sm:text-sm font-semibold";
+                        rEl.className = "w-full p-3 rounded-xl bg-cyan-950/40 border border-cyan-500/40 text-cyan-300 flex items-center justify-between text-xs sm:text-sm font-semibold";
+
+                        lEl.innerHTML = `${selectedKey} <i class="fa-solid fa-link"></i>`;
+                        rEl.innerHTML = `${selectedVal} <i class="fa-solid fa-link"></i>`;
+
+                        lEl.disabled = true;
+                        rEl.disabled = true;
+
+                        // Reset selection
+                        selectedKey = null;
+                        selectedVal = null;
+                    }
+                };
+
+                // Left buttons (keys)
+                data.pairs.forEach(pair => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full p-3 rounded-xl bg-space-nebula/60 border border-white/5 text-slate-300 hover:border-cyan-400 transition text-left text-xs sm:text-sm font-medium outline-none";
+                    btn.textContent = pair.key;
+                    btn.onclick = () => {
+                        // Unhighlight previous key selections
+                        Object.keys(keyElements).forEach(k => {
+                            if (!matchesMap[k]) {
+                                keyElements[k].className = "w-full p-3 rounded-xl bg-space-nebula/60 border border-white/5 text-slate-300 hover:border-cyan-400 transition text-left text-xs sm:text-sm font-medium outline-none";
+                            }
+                        });
+                        if (!matchesMap[pair.key]) {
+                            btn.className = "w-full p-3 rounded-xl bg-cyan-900/40 border-2 border-cyan-400 text-cyan-300 text-left text-xs sm:text-sm font-semibold outline-none";
+                            selectedKey = pair.key;
+                            evaluateSelections();
+                        }
+                    };
+                    keyElements[pair.key] = btn;
+                    leftCol.appendChild(btn);
+                });
+
+                // Right buttons (values - shuffled to avoid simple straight lining)
+                const shuffledVals = data.pairs.map(p => p.val).sort(() => Math.random() - 0.5);
+                shuffledVals.forEach(val => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full p-3 rounded-xl bg-space-nebula/60 border border-white/5 text-slate-300 hover:border-purple-400 transition text-left text-xs sm:text-sm font-medium outline-none";
+                    btn.textContent = val;
+                    btn.onclick = () => {
+                        // Unhighlight previous val selections
+                        shuffledVals.forEach(v => {
+                            if (!Object.values(matchesMap).includes(v)) {
+                                valElements[v].className = "w-full p-3 rounded-xl bg-space-nebula/60 border border-white/5 text-slate-300 hover:border-purple-400 transition text-left text-xs sm:text-sm font-medium outline-none";
+                            }
+                        });
+                        if (!Object.values(matchesMap).includes(val)) {
+                            btn.className = "w-full p-3 rounded-xl bg-purple-900/40 border-2 border-purple-400 text-purple-300 text-left text-xs sm:text-sm font-semibold outline-none";
+                            selectedVal = val;
+                            evaluateSelections();
+                        }
+                    };
+                    valElements[val] = btn;
+                    rightCol.appendChild(btn);
+                });
+
+                grid.appendChild(leftCol);
+                grid.appendChild(rightCol);
+                container.appendChild(grid);
+                inputNodeWrapper.appendChild(container);
+
+                btnSubmitAnswer.onclick = () => {
+                    let isCorrect = true;
+                    let matchesCount = Object.keys(matchesMap).length;
+
+                    // Ensure all elements matched first
+                    if (matchesCount < data.pairs.length) {
+                        // Draw slight wobble border effect
+                        desc.textContent = "Harap selesaikan seluruh pencocokan data sebelum mengirim!";
+                        desc.className = "text-xs text-rose-400 animate-bounce tracking-wider font-semibold uppercase text-center mb-2";
+                        return;
+                    }
+
+                    data.pairs.forEach(pair => {
+                        if (matchesMap[pair.key] !== pair.val) {
+                            isCorrect = false;
+                        }
+                    });
+
+                    validateSelection(isCorrect, data.rationale);
+                };
+            }
+        }
+
+        // SWAP ARRAY ELEMENTS FOR ORDERING COMPONENT
+        function swapPositions(arr, idx1, idx2) {
+            const temp = arr[idx1];
+            arr[idx1] = arr[idx2];
+            arr[idx2] = temp;
+        }
+
+        // REVEAL SPECIFIC PETUNJUK
+        function revealHint() {
+            hudHintBox.classList.toggle('hidden');
+        }
+
+        // SUBMIT ISIAN ALGORITHM
+        function submitIsian() {
+            const currentQ = database[currentIndex];
+            const inp = document.getElementById('field-fill');
+            if (!inp) return;
+
+            const inputTxt = inp.value.trim().toLowerCase();
+            if (inputTxt === "") return; // Don't submit empty fields
+
+            const isCorrect = currentQ.correctAnswers.includes(inputTxt);
+            validateSelection(isCorrect, currentQ.rationale);
+        }
+
+        // VALIDATION ENGINE & SCORING
+        function validateSelection(isCorrect, rationaleText) {
+            scoreLog.push(isCorrect);
+            
+            if (isCorrect) {
+                totalScore += 100;
+                confetti({
+                    particleCount: 80,
+                    spread: 60,
+                    origin: { y: 0.65 }
+                });
+            }
+
+            scoreVal.textContent = `Skor: ${totalScore}`;
+
+            // Configure Feedback Panel
+            const fStrip = document.getElementById('feedback-highlight-strip');
+            const fIcon = document.getElementById('feedback-icon');
+            const fHeadline = document.getElementById('feedback-headline');
+            const fSubhead = document.getElementById('feedback-subhead');
+            const fRationale = document.getElementById('feedback-rationale');
+
+            if (isCorrect) {
+                screenFeedback.className = "w-full glass rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-scale-up border-2 border-emerald-500/50 relative overflow-hidden";
+                fStrip.className = "absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-emerald-400 to-teal-500";
+                fIcon.className = "w-20 h-20 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center border-2 border-emerald-400 text-4xl shadow-lg";
+                fIcon.innerHTML = '🛸';
+                fHeadline.textContent = "Transmisi Diterima!";
+                fHeadline.className = "font-display text-2xl sm:text-3xl font-black text-emerald-400";
+                fSubhead.textContent = "Verifikasi Sukses (+100 Bintang)";
+                fSubhead.className = "text-xs font-bold text-emerald-300 uppercase tracking-widest";
+            } else {
+                screenFeedback.className = "w-full glass rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-scale-up border-2 border-rose-500/50 relative overflow-hidden";
+                fStrip.className = "absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-rose-400 to-pink-500";
+                fIcon.className = "w-20 h-20 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center border-2 border-rose-400 text-4xl shadow-lg animate-shake";
+                fIcon.innerHTML = '☄️';
+                fHeadline.textContent = "Anomali Sistem!";
+                fHeadline.className = "font-display text-2xl sm:text-3xl font-black text-rose-400";
+                fSubhead.textContent = "Verifikasi Gagal (+0 Bintang)";
+                fSubhead.className = "text-xs font-bold text-rose-300 uppercase tracking-widest";
+            }
+
+            fRationale.textContent = rationaleText;
+
+            // Switch Screen View
+            screenGameplay.classList.add('hidden');
+            screenFeedback.classList.remove('hidden');
+        }
+
+        // NEXT QUESTION FLOW
+        function advanceMission() {
+            currentIndex++;
+            screenFeedback.classList.add('hidden');
+
+            if (currentIndex < database.length) {
+                screenGameplay.classList.remove('hidden');
+                loadQuestion();
+            } else {
+                renderGameOver();
+            }
+        }
+
+        // RENDER TOTAL FINISH REPORT
+        function renderGameOver() {
+            hudGame.classList.add('hidden');
+            screenGameover.classList.remove('hidden');
+
+            // Set visual progress to 100%
+            missionProgressBar.style.width = `100%`;
+            barPercentage.textContent = `100% Selesai`;
+
+            const correctCount = scoreLog.filter(x => x).length;
+            document.getElementById('final-correct-fraction').textContent = `${correctCount}/${database.length}`;
+            document.getElementById('final-score').textContent = `${totalScore} Pts`;
+
+            const finalBadgeIcon = document.getElementById('final-badge-icon');
+            const finalBadgeTitle = document.getElementById('final-badge-title');
+            const finalNarrative = document.getElementById('final-narrative');
+
+            if (totalScore >= 900) {
+                finalBadgeIcon.textContent = "🌌";
+                finalBadgeTitle.textContent = "Laksamana Agung Galaksi";
+                finalBadgeTitle.className = "font-display text-xl font-bold text-amber-400";
+                finalNarrative.textContent = "Luar biasa! Pemahamanmu terhadap materi tata surya kelas 6 SD telah mencapai tingkat mutlak (sempurna). Kamu menguasai semua detail mulai dari anomali gas ekstrem hingga lintasan komet sedingin es.";
+            } else if (totalScore >= 700) {
+                finalBadgeIcon.textContent = "🚀";
+                finalBadgeTitle.textContent = "Kapten Pilot Orbit";
+                finalBadgeTitle.className = "font-display text-xl font-bold text-cyan-400";
+                finalNarrative.textContent = "Kerja yang sangat solid! Kamu memahami sebagian besar karakteristik planet-planet dalam, planet luar, serta klasifikasi sabuk asteroid secara sangat mendalam. Hanya perlu satu langkah ketelitian kecil lagi!";
+            } else if (totalScore >= 500) {
+                finalBadgeIcon.textContent = "🛰️";
+                finalBadgeTitle.textContent = "Letnan Navigator Junior";
+                finalBadgeTitle.className = "font-display text-xl font-bold text-purple-400";
+                finalNarrative.textContent = "Ekspedisi yang membanggakan! Dasar teorimu tentang sistem tata surya sudah terbentuk cukup kuat. Cobalah membaca beberapa ulasan ilmiah kunci di bab planet luar dan uji kembali misi ini untuk hasil terbaik.";
+            } else {
+                finalBadgeIcon.textContent = "☄️";
+                finalBadgeTitle.textContent = "Kadet Antariksa Magang";
+                finalBadgeTitle.className = "font-display text-xl font-bold text-rose-400";
+                finalNarrative.textContent = "Jangan pernah patah semangat, Kadet! Menjelajah sains baru memang penuh tantangan. Pelajari ulang setiap pembahasan ilmiah di atas lalu mulailah kembali simulator simulator ini.";
+            }
+        }
+
+        // RESTART SIMULATOR
+        function restartMission() {
+            screenGameover.classList.add('hidden');
+            screenLobby.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
